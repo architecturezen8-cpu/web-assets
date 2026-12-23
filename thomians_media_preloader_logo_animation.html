@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thomians' Media — Preloader &amp; Logo Animation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #020204;
+      color: #F0EDE6;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* ============================================
+       PRELOADER — Premium full-page experience
+       Extracted from src/components/Preloader.tsx
+       + src/app/globals.css + data/baked/preloader.json
+       ============================================ */
+    .preloader-fullpage {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: #020204;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      transition: opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .preloader-fullpage.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .preloader-fullpage.hidden {
+      display: none;
+    }
+
+    /* Ambient glow behind content */
+    .preloader-glow {
+      position: absolute;
+      width: min(560px, 85vw);
+      height: min(560px, 85vw);
+      background: radial-gradient(circle, #FFC30008 0%, #3A9AFF04 35%, transparent 65%);
+      animation: glow-pulse 4s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes glow-pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.08); }
+    }
+
+    /* Centered content column */
+    .preloader-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 640px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Logo wrap */
+    .preloader-logo-wrap {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 2rem;
+    }
+
+    .preloader-svg {
+      width: 100%;
+      height: auto;
+      overflow: visible;
+      max-height: 84px;
+      object-fit: contain;
+    }
+
+    /* ── TEXT ANIMATION: stroke-draw → fill × 3 loops ── */
+    .preloader-text-animate {
+      font-size: 112px;
+      letter-spacing: 1.5px;
+      fill: transparent;
+      stroke: white;
+      stroke-width: 1.3px;
+      stroke-dasharray: 1000;
+      stroke-dashoffset: 1000;
+      animation: preloaderTextSequence 6s ease-in-out 3;
+    }
+
+    .preloader-bold-txt {
+      font-weight: 900;
+    }
+    .preloader-light-txt {
+      font-weight: 300;
+    }
+
+    @keyframes preloaderTextSequence {
+      0% { stroke-dashoffset: 1000; fill: transparent; stroke: white; }
+      35% { stroke-dashoffset: 0; fill: transparent; stroke: white; }
+      50%, 75% { stroke-dashoffset: 0; fill: white; stroke: transparent; }
+      87% { stroke-dashoffset: 0; fill: transparent; stroke: white; }
+      100% { stroke-dashoffset: 1000; fill: transparent; stroke: transparent; }
+    }
+
+    /* ── BAR ANIMATION: stroke-draw → fill × 3 loops ── */
+    .preloader-bar-animate {
+      stroke-width: 3.5px;
+      stroke-dasharray: 600;
+      stroke-dashoffset: 600;
+      fill: transparent;
+      opacity: 0;
+      animation: preloaderBarSequence 6s ease-in-out 3;
+    }
+
+    /* Bar 1 — Gold (leftmost) */
+    .preloader-bar-1 {
+      stroke: #FFC300;
+      animation-delay: 0.5s;
+      --fill-col: #FFC300;
+    }
+    /* Bar 2 — Blue */
+    .preloader-bar-2 {
+      stroke: #3A9AFF;
+      animation-delay: 0.7s;
+      --fill-col: #3A9AFF;
+    }
+    /* Bar 3 — Dark Navy */
+    .preloader-bar-3 {
+      stroke: #0D1A63;
+      animation-delay: 0.9s;
+      --fill-col: #0D1A63;
+    }
+
+    @keyframes preloaderBarSequence {
+      0%, 4.9% { opacity: 0; stroke-dashoffset: 600; }
+      5% { opacity: 1; stroke-dashoffset: 600; }
+      35% { stroke-dashoffset: 0; fill: transparent; opacity: 1; }
+      45%, 70% { stroke-dashoffset: 0; fill: var(--fill-col); stroke: transparent; opacity: 1; }
+      82% { stroke-dashoffset: 0; fill: transparent; stroke: var(--fill-col); opacity: 1; }
+      95% { stroke-dashoffset: 600; fill: transparent; opacity: 1; }
+      97%, 100% { opacity: 0; stroke-dashoffset: 600; }
+    }
+
+    @keyframes text-reveal {
+      to { opacity: 1; }
+    }
+
+    /* White loading bar — right below logo */
+    .preloader-bar-container {
+      width: 100%;
+      max-width: 320px;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.06);
+      margin-bottom: 2rem;
+      overflow: hidden;
+      opacity: 0;
+      animation: text-reveal 0.5s ease 1.5s forwards;
+    }
+    .preloader-bar-fill {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, #FFFFFF99, #FFFFFF, #FFFFFF99);
+      animation: bar-fill 8s cubic-bezier(0.4, 0, 0.2, 1) 0.5s forwards;
+    }
+    @keyframes bar-fill {
+      to { width: 100%; }
+    }
+
+    /* Typewriter sentence */
+    .preloader-typewriter {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 24px;
+      opacity: 0;
+      animation: text-reveal 0.5s ease 0.8s forwards;
+    }
+    .preloader-typewriter-text {
+      font-size: 11px;
+      font-weight: 300;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: #8A8780;
+    }
+    .preloader-typewriter-cursor {
+      font-size: 11px;
+      font-weight: 300;
+      color: #FFC300;
+      animation: cursorBlink 0.8s ease-in-out infinite;
+      margin-left: 2px;
+    }
+    @keyframes cursorBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    /* Page content fade-in after preloader */
+    .page-content-hidden {
+      opacity: 0;
+    }
+    .page-content-fadein {
+      animation: pageFadeIn 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+    @keyframes pageFadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* ============================================
+       LOGO COLOR STRIP — Animated fill (Navbar / Footer)
+       Extracted from src/components/layout/Navbar.tsx
+       + src/app/globals.css
+       ============================================ */
+    .logo-bar-animate {
+      stroke-width: 2px;
+      stroke-dasharray: 300;
+      stroke-dashoffset: 300;
+      fill: transparent;
+      animation: logoBarFill 4s ease-in-out infinite;
+    }
+    .logo-bar-gold {
+      stroke: #FFC300;
+      animation-delay: 0s;
+      --fill-col: #FFC300;
+    }
+    .logo-bar-blue {
+      stroke: #3B82F6;
+      animation-delay: 0.3s;
+      --fill-col: #3B82F6;
+    }
+    .logo-bar-navy {
+      stroke: #122440;
+      animation-delay: 0.6s;
+      --fill-col: #122440;
+    }
+    @keyframes logoBarFill {
+      0% { stroke-dashoffset: 300; fill: transparent; stroke: var(--fill-col); }
+      40% { stroke-dashoffset: 0; fill: transparent; stroke: var(--fill-col); }
+      55%, 85% { stroke-dashoffset: 0; fill: var(--fill-col); stroke: transparent; }
+      95% { stroke-dashoffset: 0; fill: transparent; stroke: var(--fill-col); }
+      100% { stroke-dashoffset: 300; fill: transparent; stroke: transparent; }
+    }
+
+    /* Responsive tweaks */
+    @media (max-width: 1024px) {
+      .preloader-content { max-width: 580px; }
+      .preloader-svg { max-height: 74px; }
+      .preloader-bar-container { max-width: 300px; }
+    }
+    @media (max-width: 768px) {
+      .preloader-content { max-width: 480px; }
+      .preloader-svg { max-height: 66px; }
+      .preloader-bar-container { max-width: 270px; }
+      .preloader-typewriter-text,
+      .preloader-typewriter-cursor { font-size: 9px; letter-spacing: 1.8px; }
+    }
+    @media (max-width: 640px) {
+      .preloader-content { max-width: 380px; }
+      .preloader-svg { max-height: 52px; }
+      .preloader-bar-container { max-width: 220px; }
+      .preloader-bar-animate { stroke-width: 2.5px; }
+      .preloader-typewriter-text,
+      .preloader-typewriter-cursor { font-size: 8px; letter-spacing: 1.2px; }
+    }
+    @media (max-width: 380px) {
+      .preloader-content { max-width: 330px; }
+      .preloader-svg { max-height: 44px; }
+      .preloader-bar-container { max-width: 190px; }
+      .preloader-typewriter-text,
+      .preloader-typewriter-cursor { font-size: 7px; letter-spacing: 0.8px; }
+    }
+
+    /* Minimal preview stage shown after preloader finishes */
+    .stage {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2.5rem;
+      padding: 2rem 1.5rem;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(255, 195, 0, 0.045) 0%, rgba(58, 154, 255, 0.025) 35%, transparent 65%),
+        #020204;
+    }
+
+    .stage-label {
+      font-size: 10px;
+      letter-spacing: 3.5px;
+      text-transform: uppercase;
+      color: #8A8780;
+    }
+
+    .logo-showcase {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      padding: 2rem 2.5rem;
+      border: 1px solid #1a1a22;
+      background: rgba(10, 10, 16, 0.6);
+      max-width: 520px;
+      width: 100%;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid #282834;
+      background: transparent;
+      color: #F0EDE6;
+      padding: 0.65rem 1.25rem;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .btn:hover {
+      border-color: #FFC300;
+      color: #FFC300;
+      background: rgba(255, 195, 0, 0.04);
+    }
+    .btn-primary {
+      border-color: #FFC300;
+      color: #FFC300;
+    }
+
+    /* Skip button inside preloader corner */
+    .skip-btn {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      z-index: 100000;
+      padding: 0.45rem 0.9rem;
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #8A8780;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .skip-btn:hover {
+      color: #FFC300;
+      border-color: rgba(255, 195, 0, 0.4);
+    }
+  </style>
+</head>
+<body>
+  <!-- ═══════════════════════════════════════════
+       1. FULL-PAGE PRELOADER
+       ═══════════════════════════════════════════ -->
+  <div id="preloader" class="preloader-fullpage">
+    <div class="preloader-glow"></div>
+
+    <div class="preloader-content">
+      <!-- Animated SVG Logo (Stroke Draw -> Fill) -->
+      <div class="preloader-logo-wrap">
+        <svg viewBox="0 0 1200 180" xmlns="http://www.w3.org/2000/svg" class="preloader-svg">
+          <text x="-10" y="130" class="preloader-text-animate">
+            <tspan class="preloader-bold-txt">THOMIANS&apos;</tspan>
+            <tspan class="preloader-light-txt"> MEDIA</tspan>
+          </text>
+
+          <g transform="translate(1080, 55)">
+            <path class="preloader-bar-animate preloader-bar-1" d="M0 0 H36.7 L80 75 H43.3 Z" />
+            <path class="preloader-bar-animate preloader-bar-2" d="M50 0 H86.7 L130 75 H93.3 Z" />
+            <path class="preloader-bar-animate preloader-bar-3" d="M100 0 H136.7 L180 75 H143.3 Z" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- Progress bar -->
+      <div class="preloader-bar-container">
+        <div id="progressFill" class="preloader-bar-fill"></div>
+      </div>
+
+      <!-- Typewriter sentence -->
+      <div class="preloader-typewriter">
+        <span id="typewriterText" class="preloader-typewriter-text"></span>
+        <span class="preloader-typewriter-cursor">|</span>
+      </div>
+    </div>
+
+    <button id="skipBtn" class="skip-btn" type="button">Skip</button>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       2. STANDALONE ANIMATED LOGO (Navbar / Footer)
+       ═══════════════════════════════════════════ -->
+  <main id="stage" class="stage page-content-hidden">
+    <span class="stage-label">Standalone Animated Logo (Navbar / Footer)</span>
+
+    <div class="logo-showcase">
+      <svg viewBox="0 0 1200 180" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 100%; max-width: 420px; height: auto;">
+        <text x="20" y="130" fill="#FFFFFF" stroke="none" font-family="inherit" font-size="100" letter-spacing="1">
+          <tspan style="font-weight: 900">THOMIANS&apos;</tspan>
+          <tspan style="font-weight: 300"> MEDIA</tspan>
+        </text>
+        <g transform="translate(980, 55)">
+          <path class="logo-bar-animate logo-bar-gold" d="M0 0 H36.7 L80 75 H43.3 Z" />
+          <path class="logo-bar-animate logo-bar-blue" d="M50 0 H86.7 L130 75 H93.3 Z" />
+          <path class="logo-bar-animate logo-bar-navy" d="M100 0 H136.7 L180 75 H143.3 Z" />
+        </g>
+      </svg>
+    </div>
+
+    <div class="btn-row">
+      <button id="replayBtn" class="btn btn-primary" type="button">Replay Preloader (8s)</button>
+      <button id="replayLongBtn" class="btn" type="button">Replay Full Loop (16s)</button>
+    </div>
+  </main>
+
+  <script>
+    const SENTENCES = [
+      'Visualizing Thomian Excellence',
+      'Capturing the Peak Performance',
+      'Amplifying Thomian Voices',
+      'Broadcasting the Gold Fever',
+    ];
+
+    const TYPING_SPEED = 65;
+    const DELETING_SPEED = 30;
+    const PAUSE_AFTER_TYPE = 1800;
+    const PAUSE_AFTER_DELETE = 500;
+
+    const preloaderEl = document.getElementById('preloader');
+    const stageEl = document.getElementById('stage');
+    const progressFillEl = document.getElementById('progressFill');
+    const textEl = document.getElementById('typewriterText');
+    const skipBtn = document.getElementById('skipBtn');
+    const replayBtn = document.getElementById('replayBtn');
+    const replayLongBtn = document.getElementById('replayLongBtn');
+
+    let sentenceIdx = 0;
+    let displayed = '';
+    let isDeleting = false;
+    let typeTimer = null;
+    let fadeTimer = null;
+    let doneTimer = null;
+    let running = false;
+
+    function clearTimers() {
+      clearTimeout(typeTimer);
+      clearTimeout(fadeTimer);
+      clearTimeout(doneTimer);
+    }
+
+    function tickTypewriter() {
+      if (!running) return;
+      const sentence = SENTENCES[sentenceIdx];
+      if (!isDeleting) {
+        if (displayed.length < sentence.length) {
+          displayed = sentence.slice(0, displayed.length + 1);
+          textEl.textContent = displayed;
+          typeTimer = setTimeout(tickTypewriter, TYPING_SPEED);
+        } else {
+          typeTimer = setTimeout(() => {
+            isDeleting = true;
+            tickTypewriter();
+          }, PAUSE_AFTER_TYPE);
+        }
+      } else {
+        if (displayed.length > 0) {
+          displayed = displayed.slice(0, -1);
+          textEl.textContent = displayed;
+          typeTimer = setTimeout(tickTypewriter, DELETING_SPEED);
+        } else {
+          typeTimer = setTimeout(() => {
+            sentenceIdx = (sentenceIdx + 1) % SENTENCES.length;
+            isDeleting = false;
+            tickTypewriter();
+          }, PAUSE_AFTER_DELETE);
+        }
+      }
+    }
+
+    function finishPreloader() {
+      clearTimers();
+      running = false;
+      preloaderEl.classList.add('fade-out');
+      doneTimer = setTimeout(() => {
+        preloaderEl.classList.add('hidden');
+        stageEl.classList.remove('page-content-hidden');
+        stageEl.classList.add('page-content-fadein');
+      }, 1200);
+    }
+
+    function startPreloader(durationSec = 8) {
+      clearTimers();
+      running = true;
+      sentenceIdx = 0;
+      displayed = '';
+      isDeleting = false;
+      textEl.textContent = '';
+
+      // Reset CSS animations cleanly by cloning animated subtree
+      stageEl.classList.remove('page-content-fadein');
+      stageEl.classList.add('page-content-hidden');
+      preloaderEl.classList.remove('hidden', 'fade-out');
+
+      const animated = preloaderEl.querySelectorAll('.preloader-text-animate, .preloader-bar-animate, .preloader-bar-container, .preloader-bar-fill, .preloader-typewriter');
+      animated.forEach((el) => {
+        el.style.animation = 'none';
+        void el.offsetHeight; // force reflow
+        el.style.animation = '';
+      });
+
+      progressFillEl.style.animationDuration = durationSec + 's';
+
+      tickTypewriter();
+
+      fadeTimer = setTimeout(() => {
+        finishPreloader();
+      }, durationSec * 1000);
+    }
+
+    skipBtn.addEventListener('click', finishPreloader);
+    replayBtn.addEventListener('click', () => startPreloader(8));
+    replayLongBtn.addEventListener('click', () => startPreloader(16));
+
+    // Start on load (8s matches data/baked/preloader.json)
+    startPreloader(8);
+  </script>
+</body>
+</html>
